@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipping portfolio</title>
+<meta name="description" content="Short-form clips cut from gaming streams, with live YouTube view counts.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141414,#f5efec);--mute:light-dark(#626262,#aa9e99);--line:light-dark(#e2e2e2,#352a26);--hot:#ff4a1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans","Segoe UI",sans-serif}
+header,section{padding:36px max(5vw,16px)}header>*,section>*{max-width:1240px;margin-inline:auto}
+header{background:var(--hot);color:#141414;padding-block:32px 40px}
+h1{font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.25;margin-block:0}
+#total{font:800 clamp(88px,21vw,270px)/.86 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin-top:26px;letter-spacing:-.02em}
+#line{font-size:clamp(18px,2.2vw,24px);font-weight:500;margin-top:16px}
+#contact{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}#contact:empty{display:none}
+#contact a{background:#141414;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:600}
+h2{font:800 clamp(32px,4vw,46px)/1.05 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin-block:0 18px}
+a{color:inherit}:focus-visible{outline:3px solid #257de0;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 16px}
+.clip{text-decoration:none}.clip img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.clip b{display:block;font:800 30px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin:12px 0 4px}.clip:hover span,.v:hover strong{text-decoration:underline}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0}.bar i{grid-column:1/-1;height:14px;background:var(--hot);border-radius:0 4px 4px 0;min-width:2px}
+.mute{color:var(--mute);font-size:14px}.num{font-weight:600;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px}input{flex:1 1 220px}button{cursor:pointer;font-weight:600;margin-top:16px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:11px 0;border-top:1px solid var(--line);text-decoration:none;align-items:center}.v strong{font-weight:500;display:block;overflow-wrap:anywhere}
+@media(max-width:860px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1 id="who">Short-form clipper for gaming and streamer content</h1><div id="total">…</div><div id="line"></div><div id="contact"></div></header>
+<section><h2>Most watched clips</h2><div class="grid" id="top"></div></section>
+<section class="split"><div class="two"><div><h2>Views by streamer</h2><div id="who2"></div><p class="mute">Counts clips that name the streamer in the title. A clip with two names counts for both.</p></div><div><h2>Channels I run</h2><div id="chs"></div></div></div></section>
+<section><h2>More clips</h2><div class="tools"><input id="q" type="search" placeholder="Search titles" aria-label="Search titles"><select id="so" aria-label="Sort"><option value="views">Most viewed</option><option value="date">Newest</option></select></div><div id="all"></div><button id="more" hidden>Show more</button><p class="mute" id="upd"></p></section>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),N=n=>Number(n).toLocaleString('en-US');
+const S={Jynxzi:/jynxzi/i,JasonTheWeen:/\bjason/i,'Stable Ronaldo':/\bronaldo|\bstable/i,Tfue:/\btfue/i,Lacy:/\blacy/i,Squeex:/squeex/i,KreekCraft:/kreekcraft/i,Clix:/\bclix/i};
+const clean=t=>t.replace(/#[\p{L}\p{N}_]+/gu,'').replace(/\s+/g,' ').trim()||t,url=v=>'https://www.youtube.com/'+(v.type=='short'?'shorts/':'watch?v=')+encodeURIComponent(v.id);
+const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const sum=a=>a.reduce((n,v)=>n+v.views,0),bars=L=>{const m=Math.max(1,...L.map(x=>x.n));return L.map(x=>`<div class="bar"><span>${x.h} <span class="mute">${N(x.c)} clips</span></span><span class="num">${N(x.n)}</span><i style="width:${x.n/m*100}%"></i></div>`).join('')};
+let V=[],C={},lim=20;
+function list(){const q=$('q').value.trim().toLowerCase(),o=$('so').value,L=V.filter(v=>v.title.toLowerCase().includes(q)).sort((a,b)=>o=='date'?(b.date||'').localeCompare(a.date||''):b.views-a.views);
+ $('all').innerHTML=L.slice(0,lim).map(v=>`<a class="v" href="${E(url(v))}" target="_blank" rel="noopener"><div><strong>${E(clean(v.title))}</strong><span class="mute">${E(C[v.ch]?.title)}${v.date?' · '+E(day(v.date)):''}</span></div><span class="num">${N(v.views)}</span></a>`).join('')||'<p>No clips match that search.</p>';$('more').hidden=L.length<=lim}
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+ V=d.videos;C=Object.fromEntries(d.channels.map(c=>[c.id,c]));
+ if(d.me.name){$('who').textContent=d.me.name+', short-form clipper for gaming and streamer content';document.title=d.me.name+' clipping portfolio'}
+ $('total').textContent=N(sum(V));
+ const first=V.map(v=>v.date).filter(Boolean).sort()[0];
+ $('line').textContent=`YouTube views on ${N(V.length)} clips across ${N(d.channels.length)} channels${first?', all posted since '+day(first):''}`;
+ const web=u=>/^https:\/\//.test(u);
+ $('contact').innerHTML=(d.me.email?`<a href="mailto:${E(d.me.email)}">${E(d.me.email)}</a>`:'')+d.me.links.filter(l=>web(l.url)).map(l=>`<a href="${E(l.url)}">${E(l.label)}</a>`).join('');
+ const seen=new Set(),top=[...V].sort((a,b)=>b.views-a.views).filter(v=>{const k=clean(v.title).toLowerCase();return !seen.has(k)&&seen.add(k)}).slice(0,10);
+ $('top').innerHTML=top.map(v=>`<a class="clip" href="${E(url(v))}" target="_blank" rel="noopener"><img alt="" src="https://i.ytimg.com/vi/${E(v.id)}/hq720.jpg" data-f="https://i.ytimg.com/vi/${E(v.id)}/mqdefault.jpg"><b>${N(v.views)}</b><span>${E(clean(v.title))}</span></a>`).join('');
+ for(const i of document.querySelectorAll('.clip img')){const f=()=>{if(i.dataset.f){i.src=i.dataset.f;delete i.dataset.f}};i.onerror=f;if(i.complete&&!i.naturalWidth)f()}
+ $('who2').innerHTML=bars(Object.entries(S).map(([h,r])=>{const m=V.filter(v=>r.test(v.title));return{h:E(h),c:m.length,n:sum(m)}}).filter(x=>x.c).sort((a,b)=>b.n-a.n));
+ $('chs').innerHTML=bars(d.channels.map(c=>{const m=V.filter(v=>v.ch==c.id);return{h:`<a href="https://www.youtube.com/channel/${E(c.id)}" target="_blank" rel="noopener">${E(c.title)}</a>`,c:m.length,n:sum(m)}}).sort((a,b)=>b.n-a.n));
+ if(d.updated)$('upd').textContent='View counts from YouTube, updated '+day(d.updated.slice(0,10))+'.';
+ list();
+}).catch(()=>{$('total').textContent='—';$('line').textContent='The view counts could not load. Please refresh the page.'});
+$('q').oninput=$('so').oninput=()=>{lim=20;list()};$('more').onclick=()=>{lim+=40;list()};
+}</script></body></html>
